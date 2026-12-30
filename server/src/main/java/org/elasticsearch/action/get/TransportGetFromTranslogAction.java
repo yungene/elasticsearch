@@ -18,6 +18,7 @@ import org.elasticsearch.action.support.ActionFilters;
 import org.elasticsearch.action.support.HandledTransportAction;
 import org.elasticsearch.action.support.IndicesOptions;
 import org.elasticsearch.common.Strings;
+import org.elasticsearch.common.breaker.CircuitBreaker;
 import org.elasticsearch.common.io.stream.StreamInput;
 import org.elasticsearch.common.io.stream.StreamOutput;
 import org.elasticsearch.core.Nullable;
@@ -48,7 +49,15 @@ public class TransportGetFromTranslogAction extends HandledTransportAction<
 
     @Inject
     public TransportGetFromTranslogAction(TransportService transportService, IndicesService indicesService, ActionFilters actionFilters) {
-        super(NAME, transportService, actionFilters, Request::new, transportService.getThreadPool().executor(ThreadPool.Names.GET));
+        super(
+            NAME,
+            true,
+            transportService,
+            actionFilters,
+            Request::new,
+            transportService.getThreadPool().executor(ThreadPool.Names.GET),
+            indicesService.getCircuitBreakerService().getBreaker(CircuitBreaker.REQUEST)
+        );
         this.indicesService = indicesService;
     }
 
